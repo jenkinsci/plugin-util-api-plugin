@@ -3,8 +3,10 @@ package io.jenkins.plugins.util;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import hudson.PermalinkList;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
+import hudson.model.PermalinkProjectAction.Permalink;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -13,6 +15,34 @@ import org.junit.jupiter.api.Test;
  * @author Ullrich Hafner
  */
 class BuildResultNavigatorTest {
+    @Test
+    void shouldNavigateFromAPermalinkInAFolderView() {
+        var navigator = new BuildResultNavigator();
+        var job = mock(FreeStyleProject.class);
+        var current = mock(FreeStyleBuild.class);
+        var selected = mock(FreeStyleBuild.class);
+        when(current.getParent()).thenReturn(job);
+        when(job.getShortUrl()).thenReturn("job/project/");
+        when(selected.getNumber()).thenReturn(111);
+        var link = mock(Permalink.class);
+        when(link.getId()).thenReturn("lastSuccessfulBuild");
+        var links = new PermalinkList();
+        links.add(link);
+        when(job.getPermalinks()).thenReturn(links);
+
+        var prefix = "https://ci.example.org/job/project/lastSuccessfulBuild/coverage/job/team/view/QA/job/project/";
+        assertThat(navigator.getSameUrlForOtherBuild(
+                        current, prefix + "lastSuccessfulBuild/coverage/details?tab=all", "coverage", selected))
+                .contains(prefix + "111/coverage");
+        assertThat(navigator.getSameUrlForOtherBuild(current, "https://ci.example.org/other/", "coverage", selected))
+                .isEmpty();
+        assertThat(navigator.getSameUrlForOtherBuild(current, prefix + "unknown/coverage", "coverage", selected))
+                .isEmpty();
+        assertThat(navigator.getSameUrlForOtherBuild(
+                        current, prefix + "lastSuccessfulBuild/coverage-extra", "coverage", selected))
+                .isEmpty();
+    }
+
     @Test
     void shouldNavigateToSelectedBuild() {
         var navigator = new BuildResultNavigator();
@@ -23,6 +53,7 @@ class BuildResultNavigatorTest {
         when(current.getNumber()).thenReturn(100);
 
         FreeStyleBuild lastBuild = mock(FreeStyleBuild.class);
+        when(job.getShortUrl()).thenReturn("job/pipeline-analysis-model/");
         when(job.getLastBuild()).thenReturn(lastBuild);
         when(lastBuild.getDisplayName()).thenReturn("last-build");
         when(lastBuild.getNumber()).thenReturn(111);
@@ -53,6 +84,7 @@ class BuildResultNavigatorTest {
         when(current.getDisplayName()).thenReturn("#100");
 
         FreeStyleBuild lastBuild = mock(FreeStyleBuild.class);
+        when(job.getShortUrl()).thenReturn("job/pipeline-analysis-model/");
         when(job.getLastBuild()).thenReturn(lastBuild);
         when(lastBuild.getDisplayName()).thenReturn("#111");
         when(lastBuild.getNumber()).thenReturn(111);
