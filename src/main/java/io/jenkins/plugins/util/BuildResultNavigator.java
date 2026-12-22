@@ -45,7 +45,9 @@ public class BuildResultNavigator {
      * @param currentBuild
      *         the current build that owns the view results
      * @param viewUrl
-     *         the absolute URL to the view results
+     *         the absolute URL of the results. The job URL must be followed immediately by the current build
+     *         number or a permalink, then the result ID. The prefix before the job is preserved, including
+     *         folders and views. The query string and fragment are ignored.
      * @param resultId
      *         the ID of the static analysis results
      * @param selectedBuild

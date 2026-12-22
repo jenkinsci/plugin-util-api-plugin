@@ -7,7 +7,10 @@ import hudson.PermalinkList;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.PermalinkProjectAction.Permalink;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests the class {@link BuildResultNavigator}.
@@ -15,13 +18,43 @@ import org.junit.jupiter.api.Test;
  * @author Ullrich Hafner
  */
 class BuildResultNavigatorTest {
+    private static final String FOLDER_JOB = "https://ci.example.org/job/team/view/QA/job/project/";
+
     @Test
     void shouldNavigateFromAPermalinkInAFolderView() {
+        assertThat(navigate(FOLDER_JOB + "lastSuccessfulBuild/coverage/details?tab=all#L12"))
+                .contains(FOLDER_JOB + "111/coverage");
+    }
+
+    @Test
+    void shouldNavigateFromABuildNumberInAFolderView() {
+        assertThat(navigate(FOLDER_JOB + "100/coverage")).contains(FOLDER_JOB + "111/coverage");
+    }
+
+    @Test
+    void shouldPreserveTheSameJobPathInTheContextPath() {
+        var prefix = "https://ci.example.org/job/project/lastSuccessfulBuild/coverage/job/project/";
+        assertThat(navigate(prefix + "100/coverage")).contains(prefix + "111/coverage");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "https://ci.example.org/other/",
+                FOLDER_JOB + "unknown/coverage",
+                FOLDER_JOB + "lastSuccessfulBuild/coverage-extra"
+            })
+    void shouldRejectUnrelatedUrls(final String url) {
+        assertThat(navigate(url)).isEmpty();
+    }
+
+    private Optional<String> navigate(final String url) {
         var navigator = new BuildResultNavigator();
         var job = mock(FreeStyleProject.class);
         var current = mock(FreeStyleBuild.class);
         var selected = mock(FreeStyleBuild.class);
         when(current.getParent()).thenReturn(job);
+        when(current.getNumber()).thenReturn(100);
         when(job.getShortUrl()).thenReturn("job/project/");
         when(selected.getNumber()).thenReturn(111);
         var link = mock(Permalink.class);
@@ -30,17 +63,7 @@ class BuildResultNavigatorTest {
         links.add(link);
         when(job.getPermalinks()).thenReturn(links);
 
-        var prefix = "https://ci.example.org/job/project/lastSuccessfulBuild/coverage/job/team/view/QA/job/project/";
-        assertThat(navigator.getSameUrlForOtherBuild(
-                        current, prefix + "lastSuccessfulBuild/coverage/details?tab=all", "coverage", selected))
-                .contains(prefix + "111/coverage");
-        assertThat(navigator.getSameUrlForOtherBuild(current, "https://ci.example.org/other/", "coverage", selected))
-                .isEmpty();
-        assertThat(navigator.getSameUrlForOtherBuild(current, prefix + "unknown/coverage", "coverage", selected))
-                .isEmpty();
-        assertThat(navigator.getSameUrlForOtherBuild(
-                        current, prefix + "lastSuccessfulBuild/coverage-extra", "coverage", selected))
-                .isEmpty();
+        return navigator.getSameUrlForOtherBuild(current, url, "coverage", selected);
     }
 
     @Test
