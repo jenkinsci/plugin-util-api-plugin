@@ -37,6 +37,12 @@ class BuildResultNavigatorTest {
         assertThat(navigate(prefix + "100/coverage")).contains(prefix + "111/coverage");
     }
 
+    @Test
+    void shouldIgnoreJobPathInsideTheResult() {
+        assertThat(navigate(FOLDER_JOB + "100/coverage/source/job/project/Example.java"))
+                .contains(FOLDER_JOB + "111/coverage");
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
