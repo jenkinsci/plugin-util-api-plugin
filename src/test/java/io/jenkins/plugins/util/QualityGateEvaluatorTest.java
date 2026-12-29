@@ -1,6 +1,6 @@
 package io.jenkins.plugins.util;
 
-import static org.assertj.core.api.Assertions.*;
+import static io.jenkins.plugins.util.assertions.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import edu.hm.hafner.util.FilteredLog;
@@ -24,9 +24,11 @@ class QualityGateEvaluatorTest {
 
         var result = evaluator.evaluate(handler, new FilteredLog());
 
-        assertThat(result.getOverallStatus()).isEqualTo(QualityGateStatus.ERROR);
-        verify(handler).publishResult(QualityGateStatus.WARNING, FAILURE_MESSAGE);
-        verify(handler).publishResult(QualityGateStatus.ERROR, FAILURE_MESSAGE);
+        assertThat(result).hasOverallStatus(QualityGateStatus.ERROR);
+        var order = inOrder(handler);
+        order.verify(handler)
+                .publishResult(QualityGateStatus.WARNING, "-> A quality gate was missed: build result is UNSTABLE");
+        order.verify(handler).publishResult(QualityGateStatus.ERROR, FAILURE_MESSAGE);
     }
 
     @Test

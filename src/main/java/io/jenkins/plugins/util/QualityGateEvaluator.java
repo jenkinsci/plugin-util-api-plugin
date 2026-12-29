@@ -74,7 +74,10 @@ public abstract class QualityGateEvaluator<T extends QualityGate> {
         boolean hasWarning =
                 result.getResultItems().stream().anyMatch(item -> item.getStatus() == QualityGateStatus.WARNING);
         if (result.getOverallStatus() == QualityGateStatus.ERROR && hasWarning) {
-            handler.publishResult(QualityGateStatus.WARNING, message);
+            handler.publishResult(
+                    QualityGateStatus.WARNING,
+                    "-> A quality gate was missed: build result is %s"
+                            .formatted(QualityGateStatus.WARNING.getResult()));
         }
         handler.publishResult(result.getOverallStatus(), message);
     }

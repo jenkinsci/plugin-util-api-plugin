@@ -10,6 +10,8 @@ import hudson.model.Result;
 public interface ResultHandler {
     /**
      * Called to notify the build or stage about the result that is derived from a quality gate status.
+     * A single evaluation may call this method twice. When a build warning accompanies a stage-only error,
+     * the warning is published first, followed by the overall error.
      *
      * @param status
      *         the quality gate status
