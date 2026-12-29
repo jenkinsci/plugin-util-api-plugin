@@ -11,6 +11,25 @@ class QualityGateEvaluatorTest {
     private static final String FAILURE_MESSAGE = "-> Some quality gates have been missed: overall result is FAILURE";
 
     @Test
+    void shouldPublishBuildWarningWhenAnotherGateFailsOnlyTheStage() {
+        var warning = mock(QualityGate.class);
+        var error = mock(QualityGate.class);
+        var evaluator = new QualityGateEvaluator<QualityGate>(List.of(warning, error)) {
+            @Override
+            protected void evaluate(final QualityGate gate, final QualityGateResult result) {
+                result.add(gate, gate == warning ? QualityGateStatus.WARNING : QualityGateStatus.ERROR, "value");
+            }
+        };
+        var handler = mock(ResultHandler.class);
+
+        var result = evaluator.evaluate(handler, new FilteredLog());
+
+        assertThat(result.getOverallStatus()).isEqualTo(QualityGateStatus.ERROR);
+        verify(handler).publishResult(QualityGateStatus.WARNING, FAILURE_MESSAGE);
+        verify(handler).publishResult(QualityGateStatus.ERROR, FAILURE_MESSAGE);
+    }
+
+    @Test
     void shouldDoNothing() {
         var log = new FilteredLog();
         var result = createEvaluator(log);
