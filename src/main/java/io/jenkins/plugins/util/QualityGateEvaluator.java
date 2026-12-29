@@ -59,13 +59,27 @@ public abstract class QualityGateEvaluator<T extends QualityGate> {
                 var message = "-> Some quality gates have been missed: overall result is %s"
                         .formatted(result.getOverallStatus().getResult());
                 log.logInfo(message);
-                resultHandler.publishResult(result.getOverallStatus(), message);
+                // A stage-only error must not mask a warning that also affects the build.
+                publishResult(resultHandler, result, message);
             }
             log.logInfo("-> Details for each quality gate:");
             result.getMessages().forEach(message -> log.logInfo("   - " + message));
         }
 
         return result;
+    }
+
+    private static void publishResult(
+            final ResultHandler handler, final QualityGateResult result, final String message) {
+        boolean hasWarning =
+                result.getResultItems().stream().anyMatch(item -> item.getStatus() == QualityGateStatus.WARNING);
+        if (result.getOverallStatus() == QualityGateStatus.ERROR && hasWarning) {
+            handler.publishResult(
+                    QualityGateStatus.WARNING,
+                    "-> A quality gate was missed: build result is %s"
+                            .formatted(QualityGateStatus.WARNING.getResult()));
+        }
+        handler.publishResult(result.getOverallStatus(), message);
     }
 
     @VisibleForTesting

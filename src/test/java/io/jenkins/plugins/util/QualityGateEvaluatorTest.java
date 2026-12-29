@@ -1,6 +1,6 @@
 package io.jenkins.plugins.util;
 
-import static org.assertj.core.api.Assertions.*;
+import static io.jenkins.plugins.util.assertions.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import edu.hm.hafner.util.FilteredLog;
@@ -9,6 +9,27 @@ import org.junit.jupiter.api.Test;
 
 class QualityGateEvaluatorTest {
     private static final String FAILURE_MESSAGE = "-> Some quality gates have been missed: overall result is FAILURE";
+
+    @Test
+    void shouldPublishBuildWarningWhenAnotherGateFailsOnlyTheStage() {
+        var warning = mock(QualityGate.class);
+        var error = mock(QualityGate.class);
+        var evaluator = new QualityGateEvaluator<QualityGate>(List.of(warning, error)) {
+            @Override
+            protected void evaluate(final QualityGate gate, final QualityGateResult result) {
+                result.add(gate, warning.equals(gate) ? QualityGateStatus.WARNING : QualityGateStatus.ERROR, "value");
+            }
+        };
+        var handler = mock(ResultHandler.class);
+
+        var result = evaluator.evaluate(handler, new FilteredLog());
+
+        assertThat(result).hasOverallStatus(QualityGateStatus.ERROR);
+        var order = inOrder(handler);
+        order.verify(handler)
+                .publishResult(QualityGateStatus.WARNING, "-> A quality gate was missed: build result is UNSTABLE");
+        order.verify(handler).publishResult(QualityGateStatus.ERROR, FAILURE_MESSAGE);
+    }
 
     @Test
     void shouldDoNothing() {
