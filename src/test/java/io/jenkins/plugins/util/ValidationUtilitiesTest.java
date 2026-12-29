@@ -4,7 +4,11 @@ import static io.jenkins.plugins.util.FormValidationAssert.assertThat;
 import static io.jenkins.plugins.util.ValidationUtilities.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import hudson.FilePath;
+import hudson.model.AbstractProject;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +24,22 @@ import org.junit.jupiter.params.provider.ValueSource;
  * @author Ullrich Hafner
  */
 class ValidationUtilitiesTest {
+    @Test
+    void shouldPreserveInterruptionDuringWorkspaceValidation() throws Exception {
+        var project = mock(AbstractProject.class);
+        var workspace = mock(FilePath.class);
+        when(project.getSomeWorkspace()).thenReturn(workspace);
+        when(workspace.exists()).thenThrow(new InterruptedException("cancelled"));
+
+        try {
+            assertThat(new ValidationUtilities().doCheckPattern(project, "**/*.xml"))
+                    .isOk();
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
     @Test
     void shouldValidateCharsets() {
         var model = new ValidationUtilities();

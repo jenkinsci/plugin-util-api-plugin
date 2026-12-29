@@ -131,7 +131,9 @@ public class ValidationUtilities {
                 if (workspace != null && workspace.exists()) {
                     return validatePatternInWorkspace(pattern, workspace);
                 }
-            } catch (InterruptedException | IOException ignore) {
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (IOException ignore) {
                 // ignore and return ok
             }
         }
