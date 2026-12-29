@@ -17,7 +17,7 @@ class QualityGateEvaluatorTest {
         var evaluator = new QualityGateEvaluator<QualityGate>(List.of(warning, error)) {
             @Override
             protected void evaluate(final QualityGate gate, final QualityGateResult result) {
-                result.add(gate, gate == warning ? QualityGateStatus.WARNING : QualityGateStatus.ERROR, "value");
+                result.add(gate, warning.equals(gate) ? QualityGateStatus.WARNING : QualityGateStatus.ERROR, "value");
             }
         };
         var handler = mock(ResultHandler.class);

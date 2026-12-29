@@ -60,18 +60,23 @@ public abstract class QualityGateEvaluator<T extends QualityGate> {
                         .formatted(result.getOverallStatus().getResult());
                 log.logInfo(message);
                 // A stage-only error must not mask a warning that also affects the build.
-                if (result.getOverallStatus() == QualityGateStatus.ERROR
-                        && result.getResultItems().stream()
-                                .anyMatch(item -> item.getStatus() == QualityGateStatus.WARNING)) {
-                    resultHandler.publishResult(QualityGateStatus.WARNING, message);
-                }
-                resultHandler.publishResult(result.getOverallStatus(), message);
+                publishResult(resultHandler, result, message);
             }
             log.logInfo("-> Details for each quality gate:");
             result.getMessages().forEach(message -> log.logInfo("   - " + message));
         }
 
         return result;
+    }
+
+    private static void publishResult(
+            final ResultHandler handler, final QualityGateResult result, final String message) {
+        boolean hasWarning =
+                result.getResultItems().stream().anyMatch(item -> item.getStatus() == QualityGateStatus.WARNING);
+        if (result.getOverallStatus() == QualityGateStatus.ERROR && hasWarning) {
+            handler.publishResult(QualityGateStatus.WARNING, message);
+        }
+        handler.publishResult(result.getOverallStatus(), message);
     }
 
     @VisibleForTesting
