@@ -132,7 +132,8 @@ public class ValidationUtilities {
                     return validatePatternInWorkspace(pattern, workspace);
                 }
             } catch (InterruptedException | IOException ignore) {
-                // ignore and return ok
+                // Ignore and return ok: validateAntFileMask also throws an InterruptedException if there is no match
+                // within the bound. The thread has not been interrupted then, so do not restore the interrupt flag.
             }
         }
 
