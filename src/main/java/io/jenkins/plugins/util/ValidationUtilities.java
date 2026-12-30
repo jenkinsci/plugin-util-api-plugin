@@ -124,6 +124,7 @@ public class ValidationUtilities {
      *
      * @return the validation result
      */
+    @SuppressWarnings("PMD.DoNotUseThreads")
     public FormValidation doCheckPattern(final AbstractProject<?, ?> project, final String pattern) {
         if (project != null) { // there is no workspace in pipelines
             try {
@@ -132,6 +133,7 @@ public class ValidationUtilities {
                     return validatePatternInWorkspace(pattern, workspace);
                 }
             } catch (InterruptedException interrupted) {
+                // Restore the interrupt flag for the caller after catching InterruptedException.
                 Thread.currentThread().interrupt();
             } catch (IOException ignore) {
                 // ignore and return ok
